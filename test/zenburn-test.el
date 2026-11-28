@@ -76,12 +76,13 @@ overrides, variable pitch, ...)."
   (setq custom-known-themes (delq 'zenburn custom-known-themes))
   (load-theme 'zenburn t))
 
-(defun zenburn-test--face-attr (face attr)
-  "Return ATTR from FACE's theme-face spec for Zenburn, or nil.
-Reads directly from the theme-face property so we don't depend on
-frame-side face recomputation (which is unreliable in batch)."
+(defun zenburn-test--face-attr (face attr &optional theme)
+  "Return ATTR from FACE's theme-face spec for THEME, or nil.
+THEME defaults to `zenburn'.  Reads directly from the theme-face property
+so we don't depend on frame-side face recomputation (which is unreliable
+in batch)."
   (let* ((theme-face (get face 'theme-face))
-         (entry      (assoc 'zenburn theme-face))
+         (entry      (assoc (or theme 'zenburn) theme-face))
          (specs      (cadr entry))
          (first      (car specs))
          (props      (cadr first)))
@@ -209,6 +210,29 @@ frame-side face recomputation (which is unreliable in batch)."
     (let ((zenburn-override-colors-alist '(("zenburn-bg" . "#123456"))))
       (zenburn-test--reload))
     (expect (zenburn-test--face-attr 'default :background) :to-equal "#123456")))
+
+(describe "zenburn-override-semantic-colors-alist"
+  (after-each
+    (when (custom-theme-enabled-p 'zenburn)
+      (disable-theme 'zenburn)))
+
+  (it "lets a semantic color point at another one"
+    (let ((zenburn-override-semantic-colors-alist
+           '(("zenburn-doc" . zenburn-comment))))
+      (zenburn-test--reload))
+    (expect (zenburn-test--face-attr 'font-lock-doc-face :foreground)
+            :to-equal (zenburn-test--color "zenburn-green")))
+
+  (it "complains about a color that doesn't exist"
+    (let ((zenburn-override-semantic-colors-alist
+           '(("zenburn-doc" . zenburn-nope))))
+      (expect (zenburn-test--reload) :to-throw 'error)))
+
+  (it "lets a palette override point at another palette entry"
+    (let ((zenburn-override-colors-alist '(("zenburn-bg" . zenburn-bg-1))))
+      (zenburn-test--reload))
+    (expect (zenburn-test--face-attr 'default :background)
+            :to-equal (zenburn-test--color "zenburn-bg-1"))))
 
 ;;; Package face coverage
 ;;

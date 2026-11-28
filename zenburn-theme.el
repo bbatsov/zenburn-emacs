@@ -210,8 +210,8 @@ Each element has the form (NAME . HEX).
   "Semantic color mappings layered on top of `zenburn-default-colors-alist'.
 Each element has the form (NAME . VALUE) where VALUE is either a
 hex string or the symbol of an entry in `zenburn-default-colors-alist'.
-Symbols are resolved against the positional palette at expansion
-time, so user overrides in `zenburn-override-colors-alist' flow
+Symbols are resolved against the positional palette when the theme
+is loaded, so user overrides in `zenburn-override-colors-alist' flow
 through automatically.")
 
 (defmacro zenburn-with-color-variables (&rest body)
@@ -236,9 +236,54 @@ the just-introduced bindings."
      ,@body))
 
 ;;; Theme Faces
-(zenburn-with-color-variables
+
+(defun zenburn--semantic-color (name semantic-colors colors)
+  "Return the value of the semantic color NAME in SEMANTIC-COLORS.
+A value that is a symbol names another semantic color or an entry of the
+palette COLORS."
+  (let ((value (cdr (assoc name semantic-colors)))
+        (seen (list name)))
+    (while (and value (symbolp value))
+      (let ((target (symbol-name value)))
+        (when (member target seen)
+          (error "Zenburn color `%s' refers to itself" name))
+        (push target seen)
+        (setq value (cdr (or (assoc target semantic-colors)
+                             (assoc target colors)
+                             (error "Zenburn color `%s' refers to unknown color `%s'"
+                                    name target))))))
+    value))
+
+(defmacro zenburn--with-palette (colors semantic-colors &rest body)
+  "Bind every Zenburn color name around BODY.
+Unlike `zenburn-with-color-variables', which is tied to the default
+palette, this looks the values up in COLORS and SEMANTIC-COLORS when it
+runs, so the same face definitions can serve more than one palette.
+In both alists the first entry for a name wins."
+  (declare (indent 2))
+  (let ((palette (make-symbol "palette"))
+        (semantic (make-symbol "semantic")))
+    `(let* ((,palette ,colors)
+            (,semantic ,semantic-colors)
+            ,@(mapcar (lambda (entry)
+                        `(,(intern (car entry))
+                          (zenburn--semantic-color ,(car entry) ,palette nil)))
+                      zenburn-default-colors-alist)
+            ,@(mapcar (lambda (entry)
+                        `(,(intern (car entry))
+                          (zenburn--semantic-color ,(car entry) ,semantic ,palette)))
+                      zenburn-default-semantic-colors-alist))
+       ,@body)))
+
+(defun zenburn--apply-theme (theme colors semantic-colors)
+  "Give THEME the Zenburn faces and variables, in the given palette.
+COLORS and SEMANTIC-COLORS have the form of
+`zenburn-default-colors-alist' and
+`zenburn-default-semantic-colors-alist' and have to define the same
+names."
+ (zenburn--with-palette colors semantic-colors
   (custom-theme-set-faces
-   'zenburn
+   theme
 
 ;;;; Built-in packages
 
@@ -1701,7 +1746,7 @@ the just-introduced bindings."
    `(magit-diff-lines-heading          ((t (:background ,zenburn-orange
                                                         :foreground ,zenburn-bg+2))))
    `(magit-diff-context-highlight      ((t (:background ,zenburn-bg+05
-                                                        :foreground "grey70"))))
+                                                        :foreground ,zenburn-fg-05))))
    `(magit-diffstat-added              ((t (:foreground ,zenburn-green+4))))
    `(magit-diffstat-removed            ((t (:foreground ,zenburn-red))))
 ;;;;;; popup
@@ -2127,7 +2172,7 @@ the just-introduced bindings."
    `(realgud-bp-enabled-face ((t (:inherit error))))
    `(realgud-bp-disabled-face ((t (:inherit secondary-selection))))
    `(realgud-bp-line-enabled-face ((t (:box (:color ,zenburn-red :style nil)))))
-   `(realgud-bp-line-disabled-face ((t (:box (:color "grey70" :style nil)))))
+   `(realgud-bp-line-disabled-face ((t (:box (:color ,zenburn-fg-05 :style nil)))))
    `(realgud-line-number ((t (:foreground ,zenburn-yellow))))
    `(realgud-backtrace-number ((t (:foreground ,zenburn-yellow, :weight bold))))
 ;;;;; regex-tool
@@ -2192,13 +2237,13 @@ the just-introduced bindings."
    `(sp-show-pair-mismatch-face ((t (:foreground ,zenburn-fg+1 :background ,zenburn-red-4 :weight bold))))
    `(sp-show-pair-match-face ((t (:background ,zenburn-bg+3 :weight bold))))
 ;;;;; smerge
-   `(smerge-base ((t (:background "#555511" :extend t))))
+   `(smerge-base ((t (:background ,zenburn-diff-changed-bg :extend t))))
    `(smerge-markers ((t (:foreground ,zenburn-fg-1 :background ,zenburn-bg+1 :extend t))))
-   `(smerge-upper ((t (:background "#553333" :extend t))))
-   `(smerge-lower ((t (:background "#335533" :extend t))))
-   `(smerge-refined-added ((t (:foreground ,zenburn-green+4 :background "#338833" :weight bold))))
-   `(smerge-refined-removed ((t (:foreground ,zenburn-red :background "#883333" :weight bold))))
-   `(smerge-refined-changed ((t (:foreground ,zenburn-yellow :background "#888811" :weight bold))))
+   `(smerge-upper ((t (:background ,zenburn-diff-removed-bg :extend t))))
+   `(smerge-lower ((t (:background ,zenburn-diff-added-bg :extend t))))
+   `(smerge-refined-added ((t (:foreground ,zenburn-green+4 :background ,zenburn-diff-refine-added-bg :weight bold))))
+   `(smerge-refined-removed ((t (:foreground ,zenburn-red :background ,zenburn-diff-refine-removed-bg :weight bold))))
+   `(smerge-refined-changed ((t (:foreground ,zenburn-yellow :background ,zenburn-diff-refine-changed-bg :weight bold))))
 ;;;;; sml-mode-line
    '(sml-modeline-end-face ((t :inherit default :width condensed)))
 ;;;;; SLIME
@@ -2324,8 +2369,8 @@ the just-introduced bindings."
    `(transient-unreachable ((t (:foreground ,zenburn-fg-1))))
    `(transient-inapt-suffix ((t (:foreground ,zenburn-fg-1 :slant italic))))
    `(transient-active-infix ((t (:background ,zenburn-bg+1))))
-   `(transient-enabled-suffix ((t (:foreground ,zenburn-green+2 :background "#335533" :weight bold))))
-   `(transient-disabled-suffix ((t (:foreground ,zenburn-red :background "#553333" :weight bold))))
+   `(transient-enabled-suffix ((t (:foreground ,zenburn-green+2 :background ,zenburn-diff-added-bg :weight bold))))
+   `(transient-disabled-suffix ((t (:foreground ,zenburn-red :background ,zenburn-diff-removed-bg :weight bold))))
    `(transient-higher-level ((t (:underline t))))
    `(transient-key ((t (:foreground ,zenburn-blue))))
    `(transient-key-stay ((t (:foreground ,zenburn-cyan :weight bold))))
@@ -2530,12 +2575,11 @@ the just-introduced bindings."
 ;;;;; yascroll
    `(yascroll:thumb-text-area ((t (:background ,zenburn-bg-1))))
    `(yascroll:thumb-fringe ((t (:background ,zenburn-bg-1 :foreground ,zenburn-bg-1))))
-   ))
+   )
 
 ;;; Theme Variables
-(zenburn-with-color-variables
   (custom-theme-set-variables
-   'zenburn
+   theme
 ;;;;; ansi-color
    `(ansi-color-names-vector [,zenburn-bg ,zenburn-red ,zenburn-green ,zenburn-yellow
                                           ,zenburn-blue ,zenburn-magenta ,zenburn-cyan ,zenburn-fg])
@@ -2567,7 +2611,13 @@ the just-introduced bindings."
        (360. . ,zenburn-magenta)))
    `(vc-annotate-very-old-color ,zenburn-magenta)
    `(vc-annotate-background ,zenburn-bg-1)
-   ))
+   )))
+
+(zenburn--apply-theme
+ 'zenburn
+ (append zenburn-override-colors-alist zenburn-default-colors-alist)
+ (append zenburn-override-semantic-colors-alist
+         zenburn-default-semantic-colors-alist))
 
 ;;; Rainbow Support
 
