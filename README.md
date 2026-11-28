@@ -35,7 +35,7 @@ You can support the development of Zenburn for Emacs via
 
 ### Manual
 
-Download `zenburn-theme.el` to the directory `~/.emacs.d/themes/`. Add this to your
+Download `zenburn-theme.el` (and `zenburn-light-theme.el`, if you want the light variant) to the directory `~/.emacs.d/themes/`. Add this to your
 `.emacs` (or `init.el`):
 
 ```lisp
@@ -122,6 +122,29 @@ to your init file:
 
 To see the full list of color names you can override, consult the
 `zenburn-theme.el` source file.
+
+### Light variant
+
+There's also a light take on Zenburn, for the days when a dark theme doesn't
+work for you:
+
+```elisp
+(load-theme 'zenburn-light t)
+```
+
+Keep in mind that the canonical Zenburn comes in exactly one variant - the
+dark one. The light variant is not a port of anything, so you have only me
+and my (poor) creative vision to blame for it. Every color of the original
+keeps its hue and (more or less) its contrast against the background, so you
+get the same muted, low contrast look on a warm paper background.
+
+The light variant shares its face definitions and options with the dark
+theme, but it has its own palette. Use `zenburn-light-override-colors-alist`
+(and `zenburn-light-override-semantic-colors-alist`) to tweak its colors. The
+color names are the same as those of the dark theme.
+
+Note that `zenburn-with-color-variables` always gives you the colors of the
+dark theme.
 
 ### Scaled headings
 
