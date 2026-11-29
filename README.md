@@ -25,13 +25,63 @@ Emacs 24.1.
 [![ko-fi](https://www.ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/C0C2204SR)
 [![Patreon](https://img.shields.io/badge/patreon-donate-orange.svg)](https://www.patreon.com/bbatsov)
 
-You can support the development of Zenburn for Emacs via
-[GitHub Sponsors](https://github.com/sponsors/bbatsov),
-[ko-fi](https://ko-fi.com/bbatsov),
-[PayPal](https://www.paypal.me/bbatsov) and
-[Patreon](https://www.patreon.com/bbatsov).
+## Variants
+
+The canonical Zenburn comes in exactly one variant - the dark one that you get
+with `(load-theme 'zenburn t)`. Everything else here is not a port of
+anything, so you have only me and my (poor) creative vision to blame for it.
+
+| Theme                   | Background | Description                                          |
+|-------------------------|------------|------------------------------------------------------|
+| `zenburn`               | `#3F3F3F`  | The original.                                        |
+| `zenburn-high-contrast` | `#1F1F1F`  | The same colors on a much darker background.         |
+| `zenburn-light`         | `#E7E0CA`  | A light take on Zenburn, on a warm paper background. |
+
+<table>
+  <tr>
+    <td align="center"><code>zenburn-high-contrast</code><br><img src="screenshots/zenburn-high-contrast.png" alt="zenburn-high-contrast" width="420"></td>
+    <td align="center"><code>zenburn-light</code><br><img src="screenshots/zenburn-light.png" alt="zenburn-light" width="420"></td>
+  </tr>
+</table>
+
+`zenburn-high-contrast` is for those of you who like the palette, but find the
+original a bit too washed out. It borrows the background of the high contrast
+mode of the Vim theme and keeps the accent colors as they are.
+
+`zenburn-light` is for the days when a dark theme doesn't work for you. Every
+color of the original keeps its hue and (more or less) its contrast against
+the background, so you get the same muted, low contrast look.
 
 ## Installation
+
+### Package.el
+
+Zenburn is available in [NonGNU ELPA](https://elpa.nongnu.org/), [MELPA Stable](https://stable.melpa.org)
+and [MELPA](https://melpa.org).
+
+You can install it with the following command:
+
+```
+M-x package-install RET zenburn-theme RET
+```
+
+To load it automatically on Emacs startup add this to your init file:
+
+```emacs-lisp
+(load-theme 'zenburn t)
+```
+
+If you prefer to use `use-package` just add the following:
+
+```emacs-lisp
+(use-package zenburn-theme
+  :ensure t
+  :config
+  (load-theme 'zenburn t))
+```
+
+Replace `zenburn` with `zenburn-high-contrast` or `zenburn-light` to use one of
+the [variants](#variants).
 
 ### Manual
 
@@ -39,35 +89,14 @@ Download `zenburn-theme.el` (and the other `.el` files, if you want the
 [variants](#variants)) to the directory `~/.emacs.d/themes/`. Add this to your
 `.emacs` (or `init.el`):
 
-```lisp
+```emacs-lisp
 (add-to-list 'custom-theme-load-path "~/.emacs.d/themes/")
 ```
 
 Now you can load the theme with the interactive function `load-theme` like this:
 
-`M-x load-theme RET zenburn`
-
-### Package.el
-
-Zenburn is available in [NonGNU ELPA](https://elpa.nongnu.org/), [MELPA Stable](https://stable.melpa.org)
-and [MELPA](https://melpa.org).
-
-You can install `zenburn` with the following command:
-
-`M-x package-install zenburn-theme`
-
-To load it automatically on Emacs startup add this to your init file:
-
-```lisp
-(load-theme 'zenburn t)
 ```
-
-If you prefer to use `use-package` just add the following:
-
-``` emacs-lisp
-(use-package zenburn-theme
-  :config
-  (load-theme 'zenburn t))
+M-x load-theme RET zenburn RET
 ```
 
 ### Emacs Prelude
@@ -76,32 +105,31 @@ Zenburn for Emacs is already bundled into
 [Emacs Prelude](https://github.com/bbatsov/prelude). If you're a
 Prelude user - you're probably already using Zenburn, since it's
 Prelude's default color theme. You can load Zenburn at any time by
-`M-x load-theme zenburn`.
+`M-x load-theme RET zenburn RET`.
 
 ### Debian and Ubuntu
 
 Users of Debian 9 or later or Ubuntu 16.10 or later may simply
 `apt-get install elpa-zenburn-theme`.
 
-## Customization
+## Usage
 
-### Custom faces
+You can load any of the themes with `load-theme`, or switch between them with
+`M-x zenburn-select`, which also disables the variant you were using. On
+Emacs 29+ the built-in `M-x theme-choose-variant` works as well.
 
-If you want to change some faces you can do it
-with `custom-theme-set-faces` or `use-package`. Here's an example:
+Both commands work out of the box if you've installed the theme as a package.
+With a manual installation you'll need a bit more setup: `zenburn-select`
+lives in `zenburn-select.el`, which has to be on your `load-path`, and
+`theme-choose-variant` will know only about the variants you've already
+loaded.
 
-``` emacs-lisp
-(use-package zenburn-theme
-  :preface
-  (setq my/zenburn-colors-alist
-        '((fg . "#DCDCCC") (bg . "#1C1C1C") (cyan . "#93E0E3")))
-  :custom-face
-  (region ((t (:background ,(alist-get my/zenburn-colors-alist 'cyan)))))
-  :config
-  (load-theme 'zenburn t))
+```emacs-lisp
+(add-to-list 'load-path "~/.emacs.d/themes/")
+(require 'zenburn-select)
 ```
 
-See [this article](https://emacsredux.com/blog/2025/02/13/customizing-color-themes/) for more details.
+## Customization
 
 ### Custom colors
 
@@ -112,7 +140,7 @@ variable before loading the theme.
 For example, to customize just the lighter background colors, you could add
 to your init file:
 
-```elisp
+```emacs-lisp
 (setq zenburn-override-colors-alist
       '(("zenburn-bg+05" . "#282828")
         ("zenburn-bg+1"  . "#2F2F2F")
@@ -124,39 +152,16 @@ to your init file:
 To see the full list of color names you can override, consult the
 `zenburn-theme.el` source file.
 
-### Variants
+On top of the palette there's a small set of colors named after what they are
+used for - `zenburn-comment`, `zenburn-string`, `zenburn-keyword`,
+`zenburn-error` and so on. You can point any of them to a different palette
+entry (or a hex color) with `zenburn-override-semantic-colors-alist`:
 
-The canonical Zenburn comes in exactly one variant - the dark one that you get
-with `(load-theme 'zenburn t)`. Everything else here is not a port of
-anything, so you have only me and my (poor) creative vision to blame for it.
-
-| Theme                   | Description                                              |
-|-------------------------|----------------------------------------------------------|
-| `zenburn`               | The original.                                            |
-| `zenburn-high-contrast` | The same colors on a much darker background.             |
-| `zenburn-light`         | A light take on Zenburn, on a warm paper background.     |
-
-`zenburn-high-contrast` is for those of you who like the palette, but find the
-original a bit too washed out. It borrows the background of the high contrast
-mode of the Vim theme and keeps the accent colors as they are.
-
-`zenburn-light` is for the days when a dark theme doesn't work for you. Every
-color of the original keeps its hue and (more or less) its contrast against
-the background, so you get the same muted, low contrast look.
-
-You can load any of them with `load-theme`, or switch between them with
-`M-x zenburn-select`, which also disables the variant you were using. On
-Emacs 29+ the built-in `M-x theme-choose-variant` works as well.
-
-Both commands work out of the box if you've installed the theme as a package.
-With a manual installation you'll need a bit more setup: `zenburn-select`
-lives in `zenburn-select.el`, which has to be on your `load-path`, and
-`theme-choose-variant` will know only about the variants you've already
-loaded.
-
-```elisp
-(add-to-list 'load-path "~/.emacs.d/themes/")
-(require 'zenburn-select)
+```emacs-lisp
+(setq zenburn-override-semantic-colors-alist
+      '(("zenburn-comment" . zenburn-fg-05)   ; grey comments
+        ("zenburn-string"  . "#C9A0A0")))
+(load-theme 'zenburn t)
 ```
 
 The variants share their face definitions and options with the original, but
@@ -165,8 +170,26 @@ each has a palette of its own. Use
 `zenburn-light-override-colors-alist` (and their `-semantic-` counterparts) to
 tweak their colors. The color names are the same as those of the dark theme.
 
+### Custom faces
+
+If you want to change some faces you can do it with `custom-theme-set-faces`.
+The `zenburn-with-color-variables` macro binds all the colors of the palette as
+local variables, so you don't have to hardcode any hex values:
+
+```emacs-lisp
+(load-theme 'zenburn t)
+
+(zenburn-with-color-variables
+  (custom-theme-set-faces
+   'zenburn
+   `(region ((t (:background ,zenburn-blue-5))))
+   `(font-lock-comment-face ((t (:foreground ,zenburn-green+1 :slant italic))))))
+```
+
 Note that `zenburn-with-color-variables` always gives you the colors of the
 original theme.
+
+See [this article](https://emacsredux.com/blog/2025/02/13/customizing-color-themes/) for more details.
 
 ### Scaled headings
 
@@ -174,7 +197,7 @@ The theme supports scaling the font size for some headings and titles as well
 as using a variable-pitch font for those. To enable this, use the following
 settings **before** loading `zenburn-theme`:
 
-```elisp
+```emacs-lisp
 ;; use variable-pitch fonts for some headings and titles
 (setq zenburn-use-variable-pitch t)
 
@@ -188,6 +211,35 @@ settings **before** loading `zenburn-theme`:
 With these settings, an Org buffer with headings looks like this:
 
 ![Scaled screenshot](screenshots/scaled.png)
+
+### Automatic light/dark switching
+
+Now that there's a light variant, Zenburn can follow the appearance of your OS
+or the time of the day with the help of a couple of third-party packages:
+
+- [auto-dark](https://github.com/LionyxML/auto-dark-emacs) tracks your OS
+  dark/light mode and switches themes to match:
+
+```emacs-lisp
+(use-package auto-dark
+  :config
+  (setq auto-dark-themes '((zenburn) (zenburn-light)))
+  (auto-dark-mode 1))
+```
+
+- [circadian](https://github.com/guidoschmidt/circadian.el) switches on a
+  time-based schedule (e.g. sunrise/sunset):
+
+```emacs-lisp
+(use-package circadian
+  :config
+  (setq circadian-themes '((:sunrise . zenburn-light)
+                           (:sunset  . zenburn)))
+  (circadian-setup))
+```
+
+See [Automatic Light/Dark Theme Switching](https://emacsredux.com/blog/2026/03/29/automatic-light-dark-theme-switching/)
+for a deeper look at both approaches.
 
 ## FAQ
 
@@ -219,11 +271,6 @@ via the following platforms:
 * [ko-fi](https://ko-fi.com/bbatsov)
 * [PayPal](https://www.paypal.me/bbatsov)
 * [Patreon](https://www.patreon.com/bbatsov)
-
-## Contributors
-
-Here's a [list](https://github.com/bbatsov/zenburn-emacs/contributors) of all the people who have contributed to the
-development of Zenburn for Emacs.
 
 ## Changelog
 
