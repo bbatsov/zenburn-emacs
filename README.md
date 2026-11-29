@@ -144,6 +144,21 @@ mode of the Vim theme and keeps the accent colors as they are.
 color of the original keeps its hue and (more or less) its contrast against
 the background, so you get the same muted, low contrast look.
 
+You can load any of them with `load-theme`, or switch between them with
+`M-x zenburn-select`, which also disables the variant you were using. On
+Emacs 29+ the built-in `M-x theme-choose-variant` works as well.
+
+Both commands work out of the box if you've installed the theme as a package.
+With a manual installation you'll need a bit more setup: `zenburn-select`
+lives in `zenburn-select.el`, which has to be on your `load-path`, and
+`theme-choose-variant` will know only about the variants you've already
+loaded.
+
+```elisp
+(add-to-list 'load-path "~/.emacs.d/themes/")
+(require 'zenburn-select)
+```
+
 The variants share their face definitions and options with the original, but
 each has a palette of its own. Use
 `zenburn-high-contrast-override-colors-alist` and

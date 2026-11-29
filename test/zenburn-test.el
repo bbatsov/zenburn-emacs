@@ -637,6 +637,79 @@ are left out along with `zenburn-test--legibility-exceptions'."
                    (zenburn-test--color "zenburn-fg-05")))
             :to-equal '())))
 
+;;; Switching between the variants
+
+(require 'zenburn-select
+         (expand-file-name "zenburn-select.el"
+                           (file-name-directory zenburn-test--source-file)))
+
+(describe "zenburn-select"
+  (after-each
+    (mapc #'disable-theme zenburn-select-variants))
+
+  (it "knows a theme file for every variant"
+    (dolist (variant zenburn-select-variants)
+      (expect (file-exists-p
+               (expand-file-name (format "%s-theme.el" variant)
+                                 (file-name-directory
+                                  zenburn-test--source-file)))
+              :to-be-truthy)))
+
+  (it "replaces the enabled variant with the chosen one"
+    (load-theme 'zenburn t)
+    (zenburn-select 'zenburn-light)
+    (expect (custom-theme-enabled-p 'zenburn-light) :to-be-truthy)
+    (expect (custom-theme-enabled-p 'zenburn) :not :to-be-truthy))
+
+  (it "leaves a single variant enabled, however many were"
+    (load-theme 'zenburn t)
+    (load-theme 'zenburn-light t)
+    (zenburn-select 'zenburn-high-contrast)
+    (expect (seq-filter #'custom-theme-enabled-p zenburn-select-variants)
+            :to-equal '(zenburn-high-contrast)))
+
+  (it "keeps the current variant when the new one fails to load"
+    (load-theme 'zenburn t)
+    (spy-on 'load-theme :and-throw-error 'file-missing)
+    (expect (zenburn-select 'zenburn-light) :to-throw 'file-missing)
+    (expect (custom-theme-enabled-p 'zenburn) :to-be-truthy))
+
+  (it "prompts for the variant when called interactively"
+    (spy-on 'completing-read :and-return-value "zenburn-high-contrast")
+    (call-interactively #'zenburn-select)
+    (expect (custom-theme-enabled-p 'zenburn-high-contrast) :to-be-truthy))
+
+  (it "refuses themes from outside the family"
+    (expect (zenburn-select 'tango) :to-throw 'user-error)))
+
+(describe "theme family"
+  (it "declares every variant a member of the zenburn family"
+    (dolist (variant zenburn-select-variants)
+      (load-theme variant t t)
+      (let ((properties (get variant 'theme-properties)))
+        (expect (plist-get properties :family) :to-be 'zenburn)
+        (expect (plist-get properties :kind) :to-be 'color-scheme)
+        (expect (plist-get properties :background-mode)
+                :to-be (if (eq variant 'zenburn-light) 'light 'dark)))))
+
+  (it "autoloads the properties, so Emacs knows them before any theme is loaded"
+    (dolist (variant zenburn-select-variants)
+      (with-temp-buffer
+        (insert-file-contents
+         (expand-file-name (format "%s-theme.el" variant)
+                           (file-name-directory zenburn-test--source-file)))
+        (expect (re-search-forward
+                 (format "^;;;###autoload\n(put '%s 'theme-properties" variant)
+                 nil t)
+                :to-be-truthy))))
+
+  (it "lets `theme-choose-variant' find the other variants"
+    (unless (fboundp 'theme-list-variants)
+      (buttercup-skip "Needs Emacs 29"))
+    (mapc (lambda (variant) (load-theme variant t t)) zenburn-select-variants)
+    (expect (sort (theme-list-variants 'zenburn) #'string<)
+            :to-equal '(zenburn-high-contrast zenburn-light))))
+
 ;;; The shape of the source itself
 
 (defun zenburn-test--face-body ()

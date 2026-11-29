@@ -21,9 +21,9 @@ jobs:
         run: |
           emacs --batch -L . \
             --eval "(setq byte-compile-error-on-warn t)" \
-            -f batch-byte-compile zenburn-theme.el
+            -f batch-byte-compile zenburn-theme.el zenburn-select.el
       - name: Load theme
-        run: emacs --batch -L . -l zenburn-theme.el -l zenburn-light-theme.el -l zenburn-high-contrast-theme.el
+        run: emacs --batch -L . -l zenburn-theme.el -l zenburn-light-theme.el -l zenburn-high-contrast-theme.el -l zenburn-select.el
 
   test:
     runs-on: ubuntu-latest

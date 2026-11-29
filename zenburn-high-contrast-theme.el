@@ -48,6 +48,10 @@
   "The Zenburn color theme on a darker background.")
 
 ;;;###autoload
+(put 'zenburn-high-contrast 'theme-properties
+     '(:background-mode dark :family zenburn :kind color-scheme))
+
+;;;###autoload
 (defcustom zenburn-high-contrast-override-colors-alist '()
   "Place to override the colors of the high contrast theme.
 This is the counterpart of `zenburn-override-colors-alist'."
