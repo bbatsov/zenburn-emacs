@@ -5,9 +5,7 @@
 ### New features
 
 * [#399](https://github.com/bbatsov/zenburn-emacs/pull/399): Add `zenburn-light`, a light variant that keeps the hues of Zenburn and their contrast against the background.
-* [#396](https://github.com/bbatsov/zenburn-emacs/pull/396): Theme about 125 more built-in faces whose defaults hardcode colors from outside the palette: `help-key-binding`, the Customize state tags, `proced`, `package`, `todo-mode`, `icomplete`, the Emacs 31 `elisp-*` faces and more.
-* [#397](https://github.com/bbatsov/zenburn-emacs/pull/397): Theme the remaining built-in faces that hardcode a color, among them `shadow`, `window-divider`, the Customize buttons, the bright ANSI colors, the EWW form fields, `epa`, `sieve` and the cited text of `message-mode`, and have the test suite fail when a new Emacs brings in more of them.
-* [#398](https://github.com/bbatsov/zenburn-emacs/pull/398): Theme the faces of helm, lsp-mode, magit, corfu, vertico, company, flycheck and markdown-mode that still showed a color of their own, such as `helm-ff-dotted-directory`, the `lsp-dired-path-*` diagnostics and `vertico-quick1`.
+* [#400](https://github.com/bbatsov/zenburn-emacs/pull/400): Add `zenburn-high-contrast`, the colors of Zenburn on a much darker background.
 
 ### Bug fixes
 

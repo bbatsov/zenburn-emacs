@@ -35,7 +35,8 @@ You can support the development of Zenburn for Emacs via
 
 ### Manual
 
-Download `zenburn-theme.el` (and `zenburn-light-theme.el`, if you want the light variant) to the directory `~/.emacs.d/themes/`. Add this to your
+Download `zenburn-theme.el` (and the other `.el` files, if you want the
+[variants](#variants)) to the directory `~/.emacs.d/themes/`. Add this to your
 `.emacs` (or `init.el`):
 
 ```lisp
@@ -123,28 +124,34 @@ to your init file:
 To see the full list of color names you can override, consult the
 `zenburn-theme.el` source file.
 
-### Light variant
+### Variants
 
-There's also a light take on Zenburn, for the days when a dark theme doesn't
-work for you:
+The canonical Zenburn comes in exactly one variant - the dark one that you get
+with `(load-theme 'zenburn t)`. Everything else here is not a port of
+anything, so you have only me and my (poor) creative vision to blame for it.
 
-```elisp
-(load-theme 'zenburn-light t)
-```
+| Theme                   | Description                                              |
+|-------------------------|----------------------------------------------------------|
+| `zenburn`               | The original.                                            |
+| `zenburn-high-contrast` | The same colors on a much darker background.             |
+| `zenburn-light`         | A light take on Zenburn, on a warm paper background.     |
 
-Keep in mind that the canonical Zenburn comes in exactly one variant - the
-dark one. The light variant is not a port of anything, so you have only me
-and my (poor) creative vision to blame for it. Every color of the original
-keeps its hue and (more or less) its contrast against the background, so you
-get the same muted, low contrast look on a warm paper background.
+`zenburn-high-contrast` is for those of you who like the palette, but find the
+original a bit too washed out. It borrows the background of the high contrast
+mode of the Vim theme and keeps the accent colors as they are.
 
-The light variant shares its face definitions and options with the dark
-theme, but it has its own palette. Use `zenburn-light-override-colors-alist`
-(and `zenburn-light-override-semantic-colors-alist`) to tweak its colors. The
-color names are the same as those of the dark theme.
+`zenburn-light` is for the days when a dark theme doesn't work for you. Every
+color of the original keeps its hue and (more or less) its contrast against
+the background, so you get the same muted, low contrast look.
+
+The variants share their face definitions and options with the original, but
+each has a palette of its own. Use
+`zenburn-high-contrast-override-colors-alist` and
+`zenburn-light-override-colors-alist` (and their `-semantic-` counterparts) to
+tweak their colors. The color names are the same as those of the dark theme.
 
 Note that `zenburn-with-color-variables` always gives you the colors of the
-dark theme.
+original theme.
 
 ### Scaled headings
 
