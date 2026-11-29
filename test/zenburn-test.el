@@ -410,14 +410,55 @@ Semantic names are followed to the palette entry they point to."
         (cdr (assoc (symbol-name value) zenburn-light-colors-alist))
       value)))
 
+(defun zenburn-test--reload-variant (theme)
+  "Disable and (re-)load THEME, like `zenburn-test--reload'."
+  (when (custom-theme-enabled-p theme)
+    (disable-theme theme))
+  (put theme 'theme-settings nil)
+  (put theme 'theme-face nil)
+  (setq custom-known-themes (delq theme custom-known-themes))
+  (load-theme theme t))
+
 (defun zenburn-test--reload-light ()
-  "Disable and (re-)load the light theme, like `zenburn-test--reload'."
-  (when (custom-theme-enabled-p 'zenburn-light)
-    (disable-theme 'zenburn-light))
-  (put 'zenburn-light 'theme-settings nil)
-  (put 'zenburn-light 'theme-face nil)
-  (setq custom-known-themes (delq 'zenburn-light custom-known-themes))
-  (load-theme 'zenburn-light t))
+  "Disable and (re-)load the light theme."
+  (zenburn-test--reload-variant 'zenburn-light))
+
+(defun zenburn-test--load-with-confirmation (theme)
+  "Load THEME the way `load-theme' does when it asks first.
+That path evaluates the file in a temporary buffer, where
+`load-file-name' is nil.  The shared faces are dropped beforehand, as
+in a session that never loaded the dark theme."
+  (disable-theme theme)
+  (fmakunbound 'zenburn--apply-theme)
+  (let ((custom-safe-themes
+         (list (with-temp-buffer
+                 (insert-file-contents
+                  (expand-file-name (format "%s-theme.el" theme)
+                                    (file-name-directory
+                                     zenburn-test--source-file))
+                  nil nil nil t)
+                 (secure-hash 'sha256 (current-buffer))))))
+    (load-theme theme)))
+
+(defun zenburn-test--illegible-faces (theme dimmed)
+  "Return the faces of THEME whose text is hard to read on its background.
+DIMMED lists the foregrounds THEME hands to de-emphasized text, which
+are left out along with `zenburn-test--legibility-exceptions'."
+  (let ((illegible '()))
+    (mapatoms
+     (lambda (sym)
+       (let ((fg (zenburn-test--face-attr sym :foreground theme))
+             (bg (zenburn-test--face-attr sym :background theme)))
+         (when (and (zenburn-test--hex-p fg) (zenburn-test--hex-p bg)
+                    (not (string-equal (upcase fg) (upcase bg)))
+                    (not (string-match-p "\\`\\(ansi\\|term\\)-color-"
+                                         (symbol-name sym)))
+                    (not (member (upcase fg) dimmed))
+                    (not (memq sym zenburn-test--legibility-exceptions))
+                    (< (zenburn-test--contrast fg bg)
+                       zenburn-test--legibility-floor))
+           (push (list sym (zenburn-test--contrast fg bg)) illegible)))))
+    illegible))
 
 (describe "zenburn-light"
   (before-each
@@ -436,19 +477,8 @@ Semantic names are followed to the palette entry they point to."
     (expect (custom-theme-enabled-p 'zenburn) :not :to-be-truthy))
 
   (it "loads when `load-theme' asks for confirmation first"
-    ;; that path evaluates the file in a temporary buffer, where
-    ;; `load-file-name' is nil
-    (disable-theme 'zenburn-light)
-    (fmakunbound 'zenburn--apply-theme)
-    (let ((custom-safe-themes
-           (list (with-temp-buffer
-                   (insert-file-contents
-                    (expand-file-name "zenburn-light-theme.el"
-                                      (file-name-directory
-                                       zenburn-test--source-file))
-                    nil nil nil t)
-                   (secure-hash 'sha256 (current-buffer))))))
-      (expect (load-theme 'zenburn-light) :to-be-truthy))
+    (expect (zenburn-test--load-with-confirmation 'zenburn-light)
+            :to-be-truthy)
     (expect (zenburn-test--face-attr 'default :background 'zenburn-light)
             :to-equal (zenburn-test--light-color "zenburn-bg")))
 
@@ -532,23 +562,80 @@ Semantic names are followed to the palette entry they point to."
       (expect only-dark :to-equal nil)))
 
   (it "keeps text readable on its own background"
-    (let ((illegible '()))
-      (mapatoms
-       (lambda (sym)
-         (let ((fg (zenburn-test--face-attr sym :foreground 'zenburn-light))
-               (bg (zenburn-test--face-attr sym :background 'zenburn-light)))
-           (when (and (zenburn-test--hex-p fg) (zenburn-test--hex-p bg)
-                      (not (string-equal (upcase fg) (upcase bg)))
-                      (not (string-match-p "\\`\\(ansi\\|term\\)-color-"
-                                           (symbol-name sym)))
-                      (not (member (upcase fg)
-                                   (list (zenburn-test--light-color "zenburn-fg-1")
-                                         (zenburn-test--light-color "zenburn-fg-05"))))
-                      (not (memq sym zenburn-test--legibility-exceptions))
-                      (< (zenburn-test--contrast fg bg)
-                         zenburn-test--legibility-floor))
-             (push (list sym (zenburn-test--contrast fg bg)) illegible)))))
-      (expect illegible :to-equal '()))))
+    (expect (zenburn-test--illegible-faces
+             'zenburn-light
+             (list (zenburn-test--light-color "zenburn-fg-1")
+                   (zenburn-test--light-color "zenburn-fg-05")))
+            :to-equal '())))
+
+;;; The high contrast variant
+
+(describe "zenburn-high-contrast"
+  (before-each
+    (disable-theme 'zenburn)
+    (zenburn-test--reload-variant 'zenburn-high-contrast))
+  (after-each
+    (mapc #'disable-theme '(zenburn-high-contrast zenburn)))
+
+  (it "brings in the shared faces without enabling the dark theme"
+    (disable-theme 'zenburn-high-contrast)
+    (fmakunbound 'zenburn--apply-theme)
+    (zenburn-test--reload-variant 'zenburn-high-contrast)
+    (expect (custom-theme-enabled-p 'zenburn-high-contrast) :to-be-truthy)
+    (expect (custom-theme-enabled-p 'zenburn) :not :to-be-truthy))
+
+  (it "loads when `load-theme' asks for confirmation first"
+    (expect (zenburn-test--load-with-confirmation 'zenburn-high-contrast)
+            :to-be-truthy)
+    (expect (zenburn-test--face-attr 'default :background
+                                     'zenburn-high-contrast)
+            :to-equal (cdr (assoc "zenburn-bg"
+                                  zenburn-high-contrast-colors-alist))))
+
+  (it "only redefines colors that Zenburn has"
+    (dolist (entry zenburn-high-contrast-colors-alist)
+      (expect (assoc (car entry) zenburn-default-colors-alist) :to-be-truthy)
+      (expect (zenburn-test--hex-p (cdr entry)) :to-be-truthy)))
+
+  (it "puts the text of Zenburn on a darker background"
+    (let ((fg (zenburn-test--face-attr 'default :foreground
+                                       'zenburn-high-contrast))
+          (bg (zenburn-test--face-attr 'default :background
+                                       'zenburn-high-contrast)))
+      (expect fg :to-equal (zenburn-test--color "zenburn-fg"))
+      (expect (zenburn-test--contrast fg bg)
+              :to-be-greater-than
+              (zenburn-test--contrast fg (zenburn-test--color "zenburn-bg")))))
+
+  (it "keeps the steps around the background in order"
+    (let ((luminances
+           (mapcar (lambda (name)
+                     (zenburn-test--luminance
+                      (cdr (assoc name zenburn-high-contrast-colors-alist))))
+                   '("zenburn-bg-2" "zenburn-bg-1" "zenburn-bg-08"
+                     "zenburn-bg-05" "zenburn-bg" "zenburn-bg+05"
+                     "zenburn-bg+1" "zenburn-bg+2" "zenburn-bg+3"))))
+      (expect (apply #'< luminances) :to-be-truthy)))
+
+  (it "takes its own color overrides"
+    (let ((zenburn-high-contrast-override-colors-alist
+           '(("zenburn-bg" . "#111111")))
+          (zenburn-high-contrast-override-semantic-colors-alist
+           '(("zenburn-comment" . zenburn-magenta))))
+      (zenburn-test--reload-variant 'zenburn-high-contrast))
+    (expect (zenburn-test--face-attr 'default :background
+                                     'zenburn-high-contrast)
+            :to-equal "#111111")
+    (expect (zenburn-test--face-attr 'font-lock-comment-face :foreground
+                                     'zenburn-high-contrast)
+            :to-equal (zenburn-test--color "zenburn-magenta")))
+
+  (it "keeps text readable on its own background"
+    (expect (zenburn-test--illegible-faces
+             'zenburn-high-contrast
+             (list (zenburn-test--color "zenburn-fg-1")
+                   (zenburn-test--color "zenburn-fg-05")))
+            :to-equal '())))
 
 ;;; The shape of the source itself
 
