@@ -33,6 +33,14 @@
 
 (deftheme zenburn "The Zenburn color theme.")
 
+;; Emacs 29+ reads these to find the variants of a theme, see
+;; `theme-choose-variant'.  It has to know them before the theme is loaded,
+;; hence the autoload.  `deftheme' takes them as well, but only since
+;; Emacs 29, so they are set here for every version.
+;;;###autoload
+(put 'zenburn 'theme-properties
+     '(:background-mode dark :family zenburn :kind color-scheme))
+
 (defgroup zenburn-theme nil
   "Zenburn theme."
   :group 'faces

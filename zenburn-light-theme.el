@@ -56,6 +56,10 @@
 (deftheme zenburn-light "A light take on the Zenburn color theme.")
 
 ;;;###autoload
+(put 'zenburn-light 'theme-properties
+     '(:background-mode light :family zenburn :kind color-scheme))
+
+;;;###autoload
 (defcustom zenburn-light-override-colors-alist '()
   "Place to override the colors of the light theme.
 This is the counterpart of `zenburn-override-colors-alist'."
